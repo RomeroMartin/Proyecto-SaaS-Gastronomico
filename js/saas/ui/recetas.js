@@ -16,7 +16,10 @@ import { moduloActivo } from "../../core/modulos.js";
 import { escapar, setMsg, labelInfo, datalist, toast, confirmar, abrirModal, cerrarModal } from "./helpers.js";
 
 let PERFIL = null;
-const ventasActivo = () => moduloActivo(PERFIL && PERFIL.empresa && PERFIL.empresa.modulos, "ventas");
+const modulosEmpresa = () => PERFIL && PERFIL.empresa && PERFIL.empresa.modulos;
+// El mostrador (módulo ventas) y la carga manual (módulo ventas_resumen = "Ventas del día") usan la misma marca "Se vende".
+const ventasMostradorActivo = () => moduloActivo(modulosEmpresa(), "ventas");
+const ventasActivo = () => ventasMostradorActivo() || moduloActivo(modulosEmpresa(), "ventas_resumen");
 let INSUMOS = [];
 let RECETAS = [];
 let insumoPorId = {};
@@ -165,7 +168,7 @@ function dibujarTabla(container) {
 
 function tablaPlatos(items) {
   const filas = items.map(({ r, costo, rent }) => `<tr>
-      <td>${escapar(r.nombre)}${r.sector_venta ? `<div class="muted" style="font-size:11px;">${escapar(r.sector_venta)}</div>` : ""}${r.vende_en_mostrador ? ` <span class="rrhh-pill">En mostrador${r.es_adicional ? " · adicional" : ""}</span>` : ""}</td>
+      <td>${escapar(r.nombre)}${r.sector_venta ? `<div class="muted" style="font-size:11px;">${escapar(r.sector_venta)}</div>` : ""}${r.vende_en_mostrador ? ` <span class="rrhh-pill">${ventasMostradorActivo() ? "En mostrador" : "Se vende"}${r.es_adicional ? " · adicional" : ""}</span>` : ""}</td>
       <td class="num">${costo == null ? "—" : formatearCentavos(costo)}</td>
       <td class="num">${formatearCentavos(r.precio_venta_publico_centavos || 0)}</td>
       <td class="num">${rent ? escapar(formatearPorcentaje(rent.foodCostPct)) : "—"}</td>
@@ -271,9 +274,10 @@ function renderEditor(cont, container, receta) {
       ${ventasActivo() ? `
       <div id="rec-venta" class="card" style="background:#fafafa;margin-top:12px;">
         <label style="display:flex;align-items:center;gap:8px;font-weight:600;">
-          <input type="checkbox" id="rec-vende" style="width:auto;" ${r.vende_en_mostrador ? "checked" : ""} /> Se vende en el mostrador</label>
+          <input type="checkbox" id="rec-vende" style="width:auto;" ${r.vende_en_mostrador ? "checked" : ""} /> ${ventasMostradorActivo() ? "Se vende en el mostrador" : "Se vende"}</label>
+        ${ventasMostradorActivo() ? "" : `<p class="muted" style="margin:4px 0 0;font-size:12.5px;">Si lo tildás, este plato aparece en <b>Ventas del día</b> para cargar cuántos se vendieron. El precio de carta tiene que estar cargado.</p>`}
         <div id="rec-venta-det" class="fila" style="margin-top:8px;">
-          <div>${labelInfo("rec-catv", "Categoría de venta", "Agrupa los botones del mostrador (Burgers, Bebidas…). Elegí o escribí una nueva.")}
+          <div>${labelInfo("rec-catv", "Categoría de venta", "Agrupa los botones del mostrador y la lista de Ventas del día (Burgers, Bebidas…). Elegí o escribí una nueva.")}
             <input id="rec-catv" list="dl-catv" value="${escapar(r.categoria_venta || "")}" placeholder="Elegí o escribí…" /></div>
           <div>${labelInfo("rec-ordv", "Orden", "Posición dentro de su categoría (menor primero).")}
             <input id="rec-ordv" type="number" value="${r.orden_venta || 0}" /></div>

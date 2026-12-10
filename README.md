@@ -24,6 +24,7 @@ insumos y costos técnicos, recetas y rentabilidad, agenda de pagos y tablero.
 - **Caja · Agenda de pagos** — planificación del flujo de caja (efectivo vs. en cuenta).
 - **Costos · Insumos** — unidad base normalizada, factor de corrección, historial de precios.
 - **Rentabilidad · Recetas y costos** — recetas y sub-recetas, food cost %, margen y precio sugerido.
+- **Ventas · Ventas del día** — carga manual de ventas por día y canal (medios de cobro + unidades por plato «Se vende»), para negocios que cobran con otro sistema.
 - **Recursos Humanos** — empleados, legajo, historial de sueldos, ausencias/vacaciones y documentación con vencimientos. Ver [`docs/modulo-rrhh.md`](docs/modulo-rrhh.md).
 
 ---
@@ -109,6 +110,15 @@ En resumen:
 > **Fase 5 (Importación desde Excel)** — después de la Fase 4, ejecutar UNA vez `supabase/f5_importacion.sql`
 > (idempotente). Agrega las RPC `importar_proveedores`, `importar_insumos` e `importar_gastos_fijos` (todo o nada, en una
 > transacción) que usa el botón **Importar desde Excel** de Proveedores, Insumos y Gastos fijos.
+
+> **Fase 6 (Ventas del día)** — después de la Fase 5, ejecutar UNA vez `supabase/f6_ventas_diarias.sql`
+> (idempotente). Agrega el módulo `ventas_resumen` (carga manual de ventas por día y canal, sin mostrador), que genera los
+> ingresos de caja y alimenta *Ventas reales*. Se activa por empresa desde el SQL Editor (solo el dueño del producto):
+> `update empresas set modulos = '{admin,costos,carta,rrhh,ventas_resumen}' where nombre = 'Mi cliente';`
+> **Orden de salida:** primero correr el SQL en Supabase y recién después mergear (cada merge a `main` publica).
+
+> **Menú por temas:** el menú lateral se agrupa por tema (Compras, Costos y carta, Ventas, Finanzas, Equipo, Ajustes) en
+> lugar de por módulo. Los módulos siguen decidiendo qué pantallas aparecen; la estructura vive en `js/core/menu.js`.
 
 > **¿Ya tenías el proyecto corriendo antes de esta versión?** Además de lo de
 > arriba, corré una vez `supabase/migracion_impuesto_interno.sql` (agrega el

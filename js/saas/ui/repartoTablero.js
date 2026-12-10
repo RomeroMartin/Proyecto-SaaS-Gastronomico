@@ -33,6 +33,8 @@ export async function montar(container, perfil) {
   container.innerHTML = "<p class='muted'>Calculando el tablero…</p>";
   const mods = perfil.empresa && perfil.empresa.modulos;
   const conVentas = moduloActivo(mods, "ventas"), conRRHH = moduloActivo(mods, "rrhh");
+  // Con "Ventas del día" (carga manual) también hay ventas por plato y CMV teórico, aunque no haya mostrador.
+  const conReportes = conVentas || moduloActivo(mods, "ventas_resumen");
   const emp = perfil.empresa || {};
   // Día de trabajo: con Ventas, el día operativo (respeta la hora de corte).
   const hoy = conVentas && emp.hora_corte_dia ? fechaOperativa(new Date(), undefined, emp.hora_corte_dia) : hoyISO();
@@ -46,7 +48,7 @@ export async function montar(container, perfil) {
       proveedoresRepo.listar().catch(() => []), agendaRepo.listar().catch(() => []),
     ]);
     if (conRRHH) sueldos = await repo.gastoEmpleados(hoy);
-    if (conVentas) [dias, platos] = await Promise.all([reportes.porDia(mesIni, hoy), reportes.porPlato(mesIni, hoy)]);
+    if (conReportes) [dias, platos] = await Promise.all([reportes.porDia(mesIni, hoy), reportes.porPlato(mesIni, hoy)]);
   } catch (err) {
     container.innerHTML = `<div class="card"><p class="error">No se pudo armar el tablero: ${escapar(err.message || String(err))}</p>
       <p class="muted">¿Corriste supabase/f4_reparto.sql y está activo el módulo Reparto?</p></div>`;
@@ -62,7 +64,7 @@ export async function montar(container, perfil) {
   // CMV: el teórico del mes (Fase 3) si hay datos suficientes; si no, el objetivo.
   const tot = totalesPeriodo(dias);
   const unidades = mixDeVentas(platos).reduce((a, x) => a + x.unidades, 0);
-  const cmv = elegirCmvPct({ cmvTeoricoPct: tot.cmvPct, diasConVentas: dias.filter((d) => d.pedidos > 0).length, unidades, objetivoPct: Number(emp.cmv_objetivo_pct ?? 35) });
+  const cmv = elegirCmvPct({ cmvTeoricoPct: tot.cmvPct, diasConVentas: dias.filter((d) => d.pedidos > 0 || d.productos_netos_centavos > 0).length, unidades, objetivoPct: Number(emp.cmv_objetivo_pct ?? 35) });
   const varPct = Number(emp.costos_variables_pct ?? 0);
 
   const armado = armarFijos({ gastos, usaRRHH: conRRHH, sueldosRRHH: sueldos });
@@ -88,7 +90,7 @@ export async function montar(container, perfil) {
   const en7 = agenda.filter((p) => p.estado === "pendiente" && p.fecha_programada >= hoy && p.fecha_programada <= addDias(hoy, 7));
   const agEfec = en7.filter((p) => p.metodo_pago === "efectivo").reduce((a, p) => a + p.monto_centavos, 0);
   const agCta = en7.filter((p) => p.metodo_pago !== "efectivo").reduce((a, p) => a + p.monto_centavos, 0);
-  const duplicados = conVentas ? diasConPosibleDuplicado(movsMes, catsVenta) : [];
+  const duplicados = conReportes ? diasConPosibleDuplicado(movsMes, catsVenta) : [];
 
   const tarjeta = (s) => {
     const [txt, col, bg] = ESTADO[s.estado] || ESTADO.en_ritmo;

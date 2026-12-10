@@ -202,3 +202,18 @@ test("diasEnElMes: bisiesto y fin de año", () => {
   assert.equal(diasEnElMes("2026-02-10"), 28);
   assert.equal(diasEnElMes("2026-12-31"), 31);
 });
+
+test("posible duplicado: una carga de Ventas del día y un ingreso de ventas a mano el mismo día (doble conteo)", () => {
+  const movs = [
+    { tipo: "ingreso", categoria: "Ventas", fecha: "2026-12-05", monto_centavos: 900, origen: "ventas_dia", activo: true },
+    { tipo: "ingreso", categoria: "Ventas", fecha: "2026-12-05", monto_centavos: 500, origen: "manual", activo: true },
+    { tipo: "ingreso", categoria: "Ventas", fecha: "2026-12-06", monto_centavos: 700, origen: "ventas_dia", activo: true },
+    { tipo: "ingreso", categoria: "Ventas", fecha: "2026-12-07", monto_centavos: 400, origen: "manual", activo: true },
+    // una carga anulada (activo: false) no cuenta como "ya cargado por el sistema"
+    { tipo: "ingreso", categoria: "Ventas", fecha: "2026-12-08", monto_centavos: 800, origen: "ventas_dia", activo: false },
+    { tipo: "ingreso", categoria: "Ventas", fecha: "2026-12-08", monto_centavos: 800, origen: "manual", activo: true },
+  ];
+  assert.deepEqual(diasConPosibleDuplicado(movs, ["Ventas"]), ["2026-12-05"]);
+  // y las cargas de Ventas del día cuentan como ventas del mes para el tablero
+  assert.equal(ventasDeCaja(movs, ["Ventas"]).filter((m) => m.origen === "ventas_dia").length, 2);
+});

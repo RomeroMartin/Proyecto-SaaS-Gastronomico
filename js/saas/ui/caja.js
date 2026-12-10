@@ -129,16 +129,16 @@ function render(container, movimientos) {
   container.querySelectorAll(".caja-del").forEach((b) => b.addEventListener("click", () => eliminar(container, b.dataset.id)));
 }
 
-// Los movimientos que genera una venta (cierre de caja / salida del turno) no se borran:
-// para corregirlos un ADMIN reabre el turno en Ventas.
-const ETIQUETA_ORIGEN = { cierre_turno: "Cierre de caja", turno: "Salida del turno" };
+// Los movimientos que genera una venta (cierre de caja / salida del turno / Ventas del día) no se borran:
+// para corregirlos, un ADMIN reabre el turno o corrige la carga en Ventas.
+const ETIQUETA_ORIGEN = { cierre_turno: "Cierre de caja", turno: "Salida del turno", ventas_dia: "Ventas del día" };
 
 // Ingresos de ventas cargados a mano el mismo día que hay un cierre automático: posible doble carga.
 function avisoDuplicado(delDia) {
-  const hayCierre = delDia.some((m) => m.origen === "cierre_turno");
+  const hayCierre = delDia.some((m) => (m.origen === "cierre_turno" || m.origen === "ventas_dia") && m.activo !== false);
   const manualVentas = delDia.filter((m) => (m.origen || "manual") === "manual" && m.tipo === "ingreso" && /^ventas/i.test(m.categoria || ""));
   if (!hayCierre || !manualVentas.length) return "";
-  return `<div class="card" style="border-color:#fed7aa;background:#fff7ed;"><b>Posible duplicado:</b> este día tiene un cierre de caja automático y además
+  return `<div class="card" style="border-color:#fed7aa;background:#fff7ed;"><b>Posible duplicado:</b> este día ya tiene ventas cargadas por el sistema (cierre de caja o Ventas del día) y además
     ${manualVentas.length} ingreso(s) de ventas cargado(s) a mano. Revisá que no estés contando dos veces.</div>`;
 }
 

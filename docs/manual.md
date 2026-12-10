@@ -34,9 +34,9 @@ tu usuario, tu rol y el botón para **salir**.
 
 ## 2. Cómo moverse (navegación general)
 
-- **Menú lateral (izquierda):** está dividido en **módulos** (Administrativo,
-  Costos, Rentabilidad de carta, Configuración).
-- **Clic en un módulo:** se **abre** y muestra su **Resumen**; si volvés a
+- **Menú lateral (izquierda):** está dividido por **tema** (Compras, Costos y
+  carta, Ventas, Finanzas, Equipo, Ajustes). Solo ves lo que tu plan y tu rol permiten.
+- **Clic en un tema:** se **abre** y muestra sus pantallas; si volvés a
   tocarlo, se **cierra**.
 - Cada módulo tiene **submódulos** (las pantallas). El submódulo activo queda
   resaltado.
@@ -303,6 +303,18 @@ Instalá la térmica como impresora del equipo (cualquier modelo de 58 u 80 mm).
 4. **Corte automático:** el corte lo hace la impresora. En las preferencias del driver activá "cortar al final del documento/página" y, en Configuración, ajustá el **espacio en blanco al final** (por defecto 20 mm) para que la cuchilla corte debajo del texto.
 5. Para que imprima **sin mostrar el diálogo**, abrí Chrome con `--kiosk-printing` (acceso directo →
    Propiedades → Destino: agregar `--kiosk-printing`).
+
+## 5b2. Ventas del día (carga manual, sin mostrador)
+
+Para quien cobra con otro sistema (o en papel) y quiere llevar las ventas acá. Menú **Ventas → Ventas del día** (ADMIN y GERENTE; requiere el módulo `ventas_resumen`).
+
+1. En **Platos y preparaciones**, tildá **«Se vende»** y poné el precio de carta: el plato aparece en esta pantalla.
+2. Elegí **fecha** y **canal** (Local, PedidosYa, Delivery propio…; una carga por día y canal).
+3. Cargá **cuánto se cobró** por medio (efectivo, transferencia, tarjeta, QR). Si no separás por medio, usá «Otro».
+4. Opcional: escribí las **unidades** vendidas de cada plato. Con eso se calcula el costo y el CMV teórico, y qué platos rinden más.
+5. **Guardar.** Los ingresos pasan solos al Flujo de caja (origen «Ventas del día»).
+
+**Corregir:** volvé a abrir ese día y canal y guardá de nuevo; la carga anterior queda anulada (no se borra). También podés **Anular** con motivo. No se puede cargar a mano un día que ya tiene pedidos de mostrador.
 
 ## 5c. Módulo Reparto de ingresos (solo ADMIN)
 

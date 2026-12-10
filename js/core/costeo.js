@@ -309,20 +309,28 @@ export function ventasPorFranja(filasHora) {
   return [...por.values()].sort((a, b) => a.hora - b.hora);
 }
 
-/** Totales del período a partir de las filas por día. */
+/**
+ * Totales del período a partir de las filas por día.
+ * Las filas pueden venir de v_ventas_por_dia (solo mostrador) o de v_ventas_por_dia_total, que además suma las ventas
+ * cargadas a mano (Ventas del día): `manual_centavos` es la parte de `ingreso_centavos` que no viene de pedidos. El ticket
+ * promedio se calcula solo con lo del mostrador (lo cargado a mano no tiene pedidos).
+ */
 export function totalesPeriodo(filasDia) {
-  const t = { pedidos: 0, ingreso: 0, productosNetos: 0, descuento: 0, envio: 0, costo: 0, anulados: 0, montoAnulado: 0 };
+  const t = { pedidos: 0, ingreso: 0, productosNetos: 0, descuento: 0, envio: 0, costo: 0, anulados: 0, montoAnulado: 0, manual: 0, dias: 0 };
   for (const f of filasDia || []) {
     t.pedidos += Number(f.pedidos) || 0; t.ingreso += Number(f.ingreso_centavos) || 0;
     t.productosNetos += Number(f.productos_netos_centavos) || 0; t.descuento += Number(f.descuento_centavos) || 0;
     t.envio += Number(f.envio_centavos) || 0; t.costo += Number(f.costo_centavos) || 0;
     t.anulados += Number(f.anulados) || 0; t.montoAnulado += Number(f.monto_anulado_centavos) || 0;
+    t.manual += Number(f.manual_centavos) || 0;
+    if ((Number(f.ingreso_centavos) || 0) > 0) t.dias += 1;
   }
+  const ingresoMostrador = t.ingreso - t.manual;
   return {
     ...t,
     cmvPct: cmvTeoricoPct(t.productosNetos, t.costo),                 // sobre productos netos de descuento, sin envío
     margenBruto: t.productosNetos - t.costo,
-    ticketPromedio: t.pedidos ? Math.round(t.ingreso / t.pedidos) : 0,
+    ticketPromedio: t.pedidos ? Math.round(ingresoMostrador / t.pedidos) : 0,
     pctAnulados: t.pedidos + t.anulados > 0 ? (t.anulados / (t.pedidos + t.anulados)) * 100 : 0,
   };
 }

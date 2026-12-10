@@ -8,7 +8,7 @@
 // ============================================================
 
 /** Módulos que se pueden activar (el orden es el canónico). */
-export const MODULOS_VALIDOS = ["admin", "costos", "carta", "rrhh", "ventas", "reparto"];
+export const MODULOS_VALIDOS = ["admin", "costos", "carta", "rrhh", "ventas", "ventas_resumen", "reparto"];
 
 /** Lo que tenían todas las empresas antes de la Fase 1. */
 export const MODULOS_POR_DEFECTO = ["admin", "costos", "carta", "rrhh"];
@@ -16,6 +16,7 @@ export const MODULOS_POR_DEFECTO = ["admin", "costos", "carta", "rrhh"];
 /** módulo → módulos que necesita para poder activarse. */
 export const DEPENDENCIAS = {
   ventas: ["carta", "admin"],
+  ventas_resumen: ["carta", "admin"],
   reparto: ["admin"],
 };
 
