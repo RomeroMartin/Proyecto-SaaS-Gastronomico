@@ -88,3 +88,38 @@ test("rangoPreset: 7/30 días, mes actual y mes anterior (incluye bisiesto y cam
   assert.deepEqual(rangoPreset("mes_anterior", "2024-03-10"), { desde: "2024-02-01", hasta: "2024-02-29" });
   assert.equal(rangoPreset("xx", "2026-10-14"), null);
 });
+
+// ---------------------------------------------------------------------------
+// Ventas del día (carga manual): las vistas unificadas traen filas sin pedidos
+// ---------------------------------------------------------------------------
+test("totalesPeriodo: las ventas cargadas a mano suman al ingreso pero no distorsionan el ticket promedio", () => {
+  const filas = [
+    // mostrador: 2 pedidos, $30.000
+    { pedidos: 2, ingreso_centavos: 3000000, productos_netos_centavos: 2800000, descuento_centavos: 0, envio_centavos: 200000, costo_centavos: 1000000, anulados: 0, monto_anulado_centavos: 0, manual_centavos: 0 },
+    // carga manual: sin pedidos, $50.000 cobrados, platos cargados con base $40.000 y costo $16.000
+    { pedidos: 0, ingreso_centavos: 5000000, productos_netos_centavos: 4000000, descuento_centavos: 0, envio_centavos: 0, costo_centavos: 1600000, anulados: 0, monto_anulado_centavos: 0, manual_centavos: 5000000 },
+    // carga manual SIN platos: aporta ingreso pero ni base ni costo (no baja el CMV %)
+    { pedidos: 0, ingreso_centavos: 1000000, productos_netos_centavos: 0, descuento_centavos: 0, envio_centavos: 0, costo_centavos: 0, anulados: 0, monto_anulado_centavos: 0, manual_centavos: 1000000 },
+  ];
+  const t = totalesPeriodo(filas);
+  assert.equal(t.ingreso, 9000000);
+  assert.equal(t.manual, 6000000);
+  assert.equal(t.dias, 3);
+  assert.equal(t.ticketPromedio, 1500000, "ticket = ingreso del mostrador ÷ pedidos (los $60.000 manuales no cuentan)");
+  assert.equal(t.cmvPct, (2600000 / 6800000) * 100, "CMV % = costo ÷ base de lo costeado (la carga sin platos no entra)");
+});
+
+test("totalesPeriodo: filas viejas (sin manual_centavos) se comportan igual que siempre", () => {
+  const t = totalesPeriodo([{ pedidos: 4, ingreso_centavos: 4000000, productos_netos_centavos: 3800000, costo_centavos: 1500000 }]);
+  assert.equal(t.manual, 0);
+  assert.equal(t.ticketPromedio, 1000000);
+});
+
+test("totalesPeriodo: solo carga manual → hay ingreso y días, pero 0 pedidos y ticket 0", () => {
+  const t = totalesPeriodo([{ pedidos: 0, ingreso_centavos: 700000, productos_netos_centavos: 0, costo_centavos: 0, manual_centavos: 700000 }]);
+  assert.equal(t.pedidos, 0);
+  assert.equal(t.ingreso, 700000);
+  assert.equal(t.ticketPromedio, 0);
+  assert.equal(t.cmvPct, null);
+  assert.equal(t.dias, 1);
+});

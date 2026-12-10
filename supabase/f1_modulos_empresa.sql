@@ -2,9 +2,9 @@
 -- SaaS Gastronómico — Fase 1: módulos activables por empresa
 -- ----------------------------------------------------------------------------
 -- Cada empresa ve solo los módulos que contrató (`empresas.modulos`).
---   • Módulos válidos: admin, costos, carta, rrhh, ventas, reparto.
+--   • Módulos válidos: admin, costos, carta, rrhh, ventas, ventas_resumen (Ventas del día, Fase 6), reparto.
 --   • Las empresas existentes quedan con {admin,costos,carta,rrhh} (lo que ya usaban).
---   • Dependencias: ventas requiere carta y admin; reparto requiere admin.
+--   • Dependencias: ventas y ventas_resumen requieren carta y admin; reparto requiere admin.
 --     Se validan en la base (mensaje claro), no solo en pantalla.
 --   • QUIEN ACTIVA MÓDULOS ES EL DUEÑO DEL PRODUCTO, no el cliente: la columna
 --     NO tiene permiso de escritura para `authenticated` ni hay RPC para el
@@ -24,12 +24,12 @@ alter table empresas add column if not exists modulos text[] not null
 -- Backstop: solo valores de la lista (la validación con mensajes está en el trigger).
 alter table empresas drop constraint if exists empresas_modulos_check;
 alter table empresas add constraint empresas_modulos_check
-  check (modulos <@ array['admin','costos','carta','rrhh','ventas','reparto']::text[]);
+  check (modulos <@ array['admin','costos','carta','rrhh','ventas','ventas_resumen','reparto']::text[]);
 
 -- ---- Validación con mensajes claros + normalización (sin duplicados, ordenado) ----
 create or replace function _trg_validar_modulos()
 returns trigger language plpgsql set search_path = public as $$
-declare v_validos text[] := array['admin','costos','carta','rrhh','ventas','reparto'];
+declare v_validos text[] := array['admin','costos','carta','rrhh','ventas','ventas_resumen','reparto'];
         v_mal text[];
 begin
   if new.modulos is null then
@@ -47,6 +47,9 @@ begin
   end if;
   if 'ventas' = any (new.modulos) and not ('carta' = any (new.modulos) and 'admin' = any (new.modulos)) then
     raise exception 'El módulo ventas requiere los módulos carta y admin.';
+  end if;
+  if 'ventas_resumen' = any (new.modulos) and not ('carta' = any (new.modulos) and 'admin' = any (new.modulos)) then
+    raise exception 'El módulo ventas_resumen requiere los módulos carta y admin.';
   end if;
   if 'reparto' = any (new.modulos) and not 'admin' = any (new.modulos) then
     raise exception 'El módulo reparto requiere el módulo admin.';

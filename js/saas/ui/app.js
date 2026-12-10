@@ -3,13 +3,13 @@
 // ------------------------------------------------------------
 // Sidebar con módulos desplegables (estilo Supabase/Firebase).
 // Cada pantalla es un módulo con montar(container, perfil).
-// Para agregar una pantalla: sumá una entrada a MENU con su montar.
+// Para agregar una pantalla: declarala en core/menu.js (grupo, módulos y roles) y asociá su clave con su montar en PANTALLAS.
 // ============================================================
 
 import { login, logout, sesionActual, miPerfil } from "../auth.js";
 import { mostrar, setMsg, escapar } from "./helpers.js";
 import { setZonaHoraria } from "../../core/utilsFecha.js";
-import { moduloActivo } from "../../core/modulos.js";
+import { ESTRUCTURA_MENU, menuParaPerfil, itemVisible } from "../../core/menu.js";
 import * as catalogos from "../data/catalogosRepo.js";
 import * as resumenes from "./resumenes.js";
 import * as proveedores from "./proveedores.js";
@@ -27,6 +27,7 @@ import * as ventasMostrador from "./ventasMostrador.js";
 import * as ventasHistorial from "./ventasHistorial.js";
 import * as ventasConfig from "./ventasConfig.js";
 import * as ventasReales from "./ventasReales.js";
+import * as ventasDia from "./ventasDia.js";
 import * as repartoTablero from "./repartoTablero.js";
 import * as repartoGastos from "./repartoGastos.js";
 import * as repartoConfig from "./repartoConfig.js";
@@ -53,91 +54,32 @@ const ICONOS = {
   chevron: svg('<polyline points="9 18 15 12 9 6"/>'),
 };
 
-// Registro del menú: módulos → submódulos. El primer submódulo suele ser el Resumen.
-const MENU = [
-  {
-    id: "admin", titulo: "Administrativo", icono: ICONOS.admin, roles: ["ADMIN", "GERENTE", "COCINA", "AUDITOR"],
-    items: [
-      { clave: "admin_resumen", titulo: "Resumen", montar: resumenes.admin },
-      { clave: "proveedores", titulo: "Proveedores", montar: proveedores.montar },
-      { clave: "facturas", titulo: "Facturas", montar: facturas.montar },
-      { clave: "pagos", titulo: "Pagos", montar: pagos.montar },
-      { clave: "agenda", titulo: "Agenda de pagos", montar: agenda.montar },
-      { clave: "caja", titulo: "Flujo de caja", montar: caja.montar },
-    ],
-  },
-  {
-    id: "costos", titulo: "Costos", icono: ICONOS.costos, roles: ["ADMIN", "GERENTE", "COCINA", "AUDITOR"],
-    items: [
-      { clave: "costos_resumen", titulo: "Resumen", montar: resumenes.costos },
-      { clave: "insumos", titulo: "Insumos", montar: insumos.montar },
-      { clave: "historial", titulo: "Historial de precios", montar: historial.montar },
-    ],
-  },
-  {
-    id: "carta", titulo: "Rentabilidad de carta", icono: ICONOS.carta, roles: ["ADMIN", "GERENTE", "COCINA", "AUDITOR"],
-    items: [
-      { clave: "carta_resumen", titulo: "Resumen", montar: resumenes.carta },
-      { clave: "recetas", titulo: "Platos y preparaciones", montar: recetas.montar },
-      { clave: "carta", titulo: "Carta", montar: carta.montar },
-      { clave: "rentabilidad", titulo: "Rentabilidad de carta", montar: rentabilidad.montar },
-      { clave: "ventas_reales", titulo: "Ventas reales", montar: ventasReales.montar, modulo: "ventas", roles: ["ADMIN", "GERENTE", "AUDITOR"] },
-    ],
-  },
-  {
-    id: "ventas", titulo: "Ventas", icono: ICONOS.ventas, roles: ["ADMIN", "GERENTE", "AUDITOR", "CAJERO"],
-    items: [
-      { clave: "ventas_mostrador", titulo: "Mostrador", montar: ventasMostrador.montar, roles: ["ADMIN", "GERENTE", "CAJERO"] },
-      { clave: "ventas_historial", titulo: "Historial de turnos", montar: ventasHistorial.montar, roles: ["ADMIN", "GERENTE", "AUDITOR"] },
-      { clave: "ventas_config", titulo: "Configuración", montar: ventasConfig.montar, roles: ["ADMIN"] },
-    ],
-  },
-  {
-    id: "reparto", titulo: "Reparto de ingresos", icono: ICONOS.reparto, roles: ["ADMIN"],
-    items: [
-      { clave: "reparto_tablero", titulo: "Tablero", montar: repartoTablero.montar },
-      { clave: "reparto_gastos", titulo: "Gastos fijos", montar: repartoGastos.montar },
-      { clave: "reparto_config", titulo: "Configuración", montar: repartoConfig.montar },
-    ],
-  },
-  {
-    id: "rrhh", titulo: "Recursos Humanos", icono: ICONOS.rrhh, roles: ["ADMIN", "GERENTE"],
-    items: [
-      { clave: "rrhh_empleados", titulo: "Empleados", montar: rrhhEmpleados.montar },
-      { clave: "rrhh_vencimientos", titulo: "Vencimientos", montar: rrhhVencimientos.montar },
-      { clave: "rrhh_config", titulo: "Configuración", montar: rrhhConfig.montar, roles: ["ADMIN"] },
-    ],
-  },
-  {
-    id: "config", titulo: "Configuración", icono: ICONOS.config, roles: ["ADMIN", "GERENTE", "COCINA", "AUDITOR"],
-    items: [
-      { clave: "cfg_empresa", titulo: "Empresa", montar: config.empresa },
-      { clave: "cfg_usuarios", titulo: "Usuarios y roles", montar: config.usuarios },
-      { clave: "cfg_catalogos", titulo: "Catálogos", montar: config.catalogosCfg },
-      { clave: "cfg_auditoria", titulo: "Auditoría", montar: config.auditoria, roles: ["ADMIN"] },
-    ],
-  },
-];
+// Qué pantalla monta cada clave del menú. La estructura (grupos, orden, módulos y roles que la
+// habilitan) vive en core/menu.js, que es lógica pura y está testeada; acá solo se conecta con la UI.
+const PANTALLAS = {
+  admin_resumen: resumenes.admin, proveedores: proveedores.montar, facturas: facturas.montar,
+  pagos: pagos.montar, agenda: agenda.montar, caja: caja.montar,
+  costos_resumen: resumenes.costos, insumos: insumos.montar, historial: historial.montar,
+  carta_resumen: resumenes.carta, recetas: recetas.montar, carta: carta.montar, rentabilidad: rentabilidad.montar,
+  ventas_mostrador: ventasMostrador.montar, ventas_dia: ventasDia.montar, ventas_historial: ventasHistorial.montar,
+  ventas_reales: ventasReales.montar, ventas_config: ventasConfig.montar,
+  reparto_tablero: repartoTablero.montar, reparto_gastos: repartoGastos.montar, reparto_config: repartoConfig.montar,
+  rrhh_empleados: rrhhEmpleados.montar, rrhh_vencimientos: rrhhVencimientos.montar, rrhh_config: rrhhConfig.montar,
+  cfg_empresa: config.empresa, cfg_usuarios: config.usuarios, cfg_catalogos: config.catalogosCfg, cfg_auditoria: config.auditoria,
+};
 
-// ¿El rol actual puede ver este grupo/ítem? (roles ausente = todos los roles)
-function permitido(entrada) {
-  return !entrada.roles || (perfil && entrada.roles.includes(perfil.rol));
-}
-// ¿La empresa tiene activo el módulo de este grupo? (los ítems heredan del grupo)
-function moduloHabilitado(grupo) {
-  return moduloActivo(perfil && perfil.empresa && perfil.empresa.modulos, grupo.id);
-}
-// Un ítem puede exigir otro módulo además del de su grupo (ej. "Ventas reales" requiere `ventas`).
-function itemHabilitado(it) {
-  return !it.modulo || moduloActivo(perfil && perfil.empresa && perfil.empresa.modulos, it.modulo);
-}
-// Grupos visibles para el rol actual, con sus ítems ya filtrados.
+// Menú completo (todas las pantallas), con su ícono y su pantalla. El filtro por módulos y rol se hace en menuVisible().
+const MENU = ESTRUCTURA_MENU.map((g) => ({
+  ...g, icono: ICONOS[g.icono],
+  items: g.items.map((it) => ({ ...it, montar: PANTALLAS[it.clave] })),
+}));
+
+// Grupos visibles para la empresa y el rol actual, con sus ítems ya filtrados.
 function menuVisible() {
-  return MENU
-    .filter(moduloHabilitado)
-    .filter(permitido)
-    .map((g) => ({ ...g, items: g.items.filter((it) => permitido(it) && itemHabilitado(it)) }))
-    .filter((g) => g.items.length);
+  const iconos = Object.fromEntries(MENU.map((g) => [g.id, g.icono]));
+  const montar = Object.fromEntries(MENU.flatMap((g) => g.items.map((it) => [it.clave, it.montar])));
+  return menuParaPerfil(perfil && perfil.rol, perfil && perfil.empresa && perfil.empresa.modulos)
+    .map((g) => ({ ...g, icono: iconos[g.id], items: g.items.map((it) => ({ ...it, montar: montar[it.clave] })) }));
 }
 
 const ITEMS = Object.fromEntries(MENU.flatMap((g) => g.items.map((it) => [it.clave, it])));
@@ -210,11 +152,10 @@ function grupoDe(clave) {
   return MENU.find((g) => g.items.some((it) => it.clave === clave));
 }
 
-// ¿El rol actual puede navegar a esta clave? (grupo e ítem permitidos)
+// ¿El usuario actual puede navegar a esta clave? (módulos de la empresa + rol)
 function puedeVerClave(clave) {
-  const g = grupoDe(clave);
-  const it = g && g.items.find((i) => i.clave === clave);
-  return !!(g && it && moduloHabilitado(g) && permitido(g) && permitido(it) && itemHabilitado(it));
+  const it = ITEMS[clave];
+  return !!(it && perfil && itemVisible(it, perfil.rol, perfil.empresa && perfil.empresa.modulos));
 }
 
 function construirMenu() {

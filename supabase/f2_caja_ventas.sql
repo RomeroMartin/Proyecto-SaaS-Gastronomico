@@ -18,7 +18,7 @@
 alter table movimientos_caja add column if not exists origen varchar(20) not null default 'manual';
 alter table movimientos_caja drop constraint if exists movimientos_caja_origen_check;
 alter table movimientos_caja add constraint movimientos_caja_origen_check
-  check (origen in ('manual', 'cierre_turno', 'turno'));
+  check (origen in ('manual', 'cierre_turno', 'turno', 'ventas_dia'));
 alter table movimientos_caja add column if not exists turno_id uuid references turnos_caja(id) on delete restrict;
 alter table movimientos_caja add column if not exists activo boolean not null default true;
 

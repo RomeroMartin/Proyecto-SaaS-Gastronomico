@@ -120,10 +120,13 @@ export function ventasPorFecha(movimientos, categoriasVenta) {
   return [...por.entries()].map(([fecha, centavos]) => ({ fecha, centavos })).sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
-/** Días que tienen un cierre automático Y ventas cargadas a mano (posible doble carga). */
+/** Orígenes de ingresos de venta que genera el sistema (cierre de turno del mostrador o carga de Ventas del día). */
+const ORIGENES_AUTOMATICOS = ["cierre_turno", "ventas_dia"];
+
+/** Días que tienen ventas generadas por el sistema (cierre de caja o Ventas del día) Y ventas cargadas a mano en el Flujo de caja (posible doble carga). */
 export function diasConPosibleDuplicado(movimientos, categoriasVenta) {
   const ventas = ventasDeCaja(movimientos, categoriasVenta);
-  const conCierre = new Set(ventas.filter((m) => m.origen === "cierre_turno").map((m) => m.fecha));
+  const conCierre = new Set(ventas.filter((m) => ORIGENES_AUTOMATICOS.includes(m.origen)).map((m) => m.fecha));
   return [...new Set(ventas.filter((m) => (m.origen || "manual") === "manual" && conCierre.has(m.fecha)).map((m) => m.fecha))].sort();
 }
 

@@ -87,14 +87,15 @@ function render(container, d) {
 
     ${viejos ? `<div class="card" style="border-color:#fed7aa;background:#fff7ed;">⚠ Hay <b>${viejos}</b> insumo(s) con el precio sin actualizar hace más de ${DIAS_VIEJO} días: el costo de lo vendido puede estar subestimado.</div>` : ""}
 
-    ${t.pedidos === 0 ? `<div class="card"><p class="muted">No hay ventas en este rango.</p></div>` : `
+    ${t.ingreso === 0 && t.pedidos === 0 ? `<div class="card"><p class="muted">No hay ventas en este rango.</p></div>` : `
+    ${t.manual > 0 ? `<div class="card" style="margin-top:14px;background:#f4f4f5;"><b>Incluye ${money(t.manual)} de ventas cargadas a mano</b> (Ventas del día). El costo y el CMV teórico se calculan solo sobre los días en que cargaste platos; los días con solo el total suman ventas pero no costo.</div>` : ""}
     <div class="kpi-grid" style="margin-top:14px;">
-      ${kpiHTML("Ventas cobradas", money(t.ingreso), `${t.pedidos} pedidos`, "", "Lo cobrado en el período (productos, descuentos y envíos). Coincide con los cierres de caja.")}
+      ${kpiHTML("Ventas cobradas", money(t.ingreso), [t.pedidos ? `${t.pedidos} pedidos` : "", t.manual ? "cargadas a mano" : ""].filter(Boolean).join(" · ") || `${t.dias} días`, "", "Lo cobrado en el período (productos, descuentos y envíos). Coincide con los cierres de caja.")}
       ${kpiHTML("Costo de lo vendido (teórico)", money(t.costo), "unidades × costo de receta", "", "CMV TEÓRICO: costo de las recetas al momento de vender. No ve mermas, porciones de más ni pérdidas.")}
       ${kpiHTML("CMV teórico", pct(t.cmvPct), "sobre productos netos", t.cmvPct != null && t.cmvPct > 35 ? "danger" : "ok", "Costo de lo vendido ÷ productos vendidos (netos de descuento, sin envío).")}
       ${kpiHTML("Margen bruto", money(t.margenBruto), "productos netos − costo", "", "Lo que queda de los productos vendidos después del costo teórico.")}
       ${kpiHTML("Unidades vendidas", String(unidades), "incluye adicionales", "", "")}
-      ${kpiHTML("Ticket promedio", money(t.ticketPromedio), "por pedido", "", "Ventas cobradas ÷ pedidos.")}
+      ${kpiHTML("Ticket promedio", t.pedidos ? money(t.ticketPromedio) : "—", t.pedidos ? "por pedido" : "sin pedidos del mostrador", "", "Ventas cobradas del mostrador ÷ pedidos. Lo cargado a mano en Ventas del día no tiene pedidos y no entra.")}
       ${kpiHTML("Pedidos anulados", pct(t.pctAnulados), `${t.anulados} · ${money(t.montoAnulado)}`, t.pctAnulados > 5 ? "warn" : "", "Un porcentaje alto puede indicar errores de carga o algo para revisar.")}
       ${kpiHTML("Descuentos / envíos", money(t.descuento), `envíos cobrados ${money(t.envio)}`, "", "Descuentos otorgados en el período y envíos cobrados.")}
     </div>
@@ -125,7 +126,7 @@ function render(container, d) {
           ${dow.map((x) => `<tr><td>${x.nombre}</td><td class="num">${x.dias ? money(x.promedioPorDia) : "—"}</td><td class="num">${money(x.ingreso)}</td><td style="width:90px;">${barra(x.ingreso, maxDow)}</td></tr>`).join("")}</tbody></table></div></div>
       <div class="card"><h3 style="margin:0 0 6px;">Por franja horaria</h3>
         <div class="tabla-scroll"><table><thead><tr><th>Hora</th><th class="num">Pedidos</th><th class="num">Total</th><th></th></tr></thead><tbody>
-          ${franjas.map((x) => `<tr><td>${String(x.hora).padStart(2, "0")}:00</td><td class="num">${x.pedidos}</td><td class="num">${money(x.ingreso)}</td><td style="width:90px;">${barra(x.ingreso, maxF)}</td></tr>`).join("")}</tbody></table></div></div>
+          ${franjas.length ? franjas.map((x) => `<tr><td>${String(x.hora).padStart(2, "0")}:00</td><td class="num">${x.pedidos}</td><td class="num">${money(x.ingreso)}</td><td style="width:90px;">${barra(x.ingreso, maxF)}</td></tr>`).join("") : `<tr><td colspan="4" class="muted">Sin pedidos del mostrador en el rango (las franjas horarias salen de los pedidos).</td></tr>`}</tbody></table></div></div>
     </div>`}`;
 
   const aplicar = (p, r) => { preset = p; rango = r; cargar(container); };
